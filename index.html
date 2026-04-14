@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OptionsIQ — AI Options Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --border: #2a2a35;
+    --accent: #00e5a0;
+    --accent2: #ff6b35;
+    --accent3: #7c6aff;
+    --text: #f0f0f5;
+    --muted: #6b6b80;
+    --danger: #ff4466;
+    --success: #00c87a;
+    --warning: #ffb800;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glow orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.15;
+  }
+  .orb1 { width: 600px; height: 600px; background: var(--accent3); top: -200px; right: -200px; }
+  .orb2 { width: 400px; height: 400px; background: var(--accent); bottom: -100px; left: -100px; }
+
+  header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,10,15,0.8);
+    backdrop-filter: blur(20px);
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--accent); }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .live-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  main {
+    position: relative;
+    z-index: 5;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 50px 30px;
+  }
+
+  .hero {
+    text-align: center;
+    margin-bottom: 60px;
+  }
+
+  .hero-tag {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid rgba(0,229,160,0.3);
+    padding: 6px 16px;
+    border-radius: 20px;
+    margin-bottom: 24px;
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(36px, 5vw, 64px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -2px;
+    margin-bottom: 16px;
+  }
+  .hero h1 em {
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .hero p {
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 500px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+
+  /* Input section */
+  .input-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 40px;
+  }
+
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr 160px 160px auto;
+    gap: 12px;
+    align-items: end;
+  }
+
+  .field label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .field input, .field select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,229,160,0.1);
+  }
+
+  .field input::placeholder { color: var(--muted); }
+
+  .field input.ticker-input {
+    font-size: 18px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  .field select {
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .analyze-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 28px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+    height: 46px;
+    align-self: end;
+  }
+
+  .analyze-btn:hover { background: #00ffb3; transform: translateY(-1px); }
+  .analyze-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .quick-picks {
+    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .quick-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .quick-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 12px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .quick-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Loading state */
+  .loading-container {
+    display: none;
+    text-align: center;
+    padding: 60px 0;
+  }
+  .loading-container.active { display: block; }
+
+  .loading-ring {
+    width: 60px;
+    height: 60px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 24px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-steps {
+    list-style: none;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .loading-step {
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: color 0.3s;
+  }
+  .loading-step.done { color: var(--accent); }
+  .loading-step.active { color: var(--text); }
+
+  .step-icon { font-size: 14px; width: 20px; text-align: center; }
+
+  /* Results */
+  .results { display: none; }
+  .results.active { display: block; animation: fadeUp 0.5s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .ticker-display {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .ticker-badge {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -1px;
+  }
+
+  .direction-badge {
+    padding: 6px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    letter-spacing: 1px;
+  }
+  .direction-badge.call { background: rgba(0,200,122,0.15); color: var(--success); border: 1px solid rgba(0,200,122,0.3); }
+  .direction-badge.put { background: rgba(255,68,102,0.15); color: var(--danger); border: 1px solid rgba(255,68,102,0.3); }
+  .direction-badge.neutral { background: rgba(255,184,0,0.15); color: var(--warning); border: 1px solid rgba(255,184,0,0.3); }
+
+  .confidence-bar-wrap {
+    text-align: right;
+  }
+  .confidence-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .confidence-bar {
+    width: 200px;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-left: auto;
+  }
+  .confidence-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s ease;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+  }
+  .confidence-pct {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-top: 4px;
+  }
+
+  /* Score cards */
+  .score-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .score-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .score-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .score-card.macro::before { background: var(--accent3); }
+  .score-card.fundamental::before { background: var(--accent2); }
+  .score-card.technical::before { background: var(--accent); }
+
+  .score-card-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .score-card-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .score-card.macro .score-card-value { color: var(--accent3); }
+  .score-card.fundamental .score-card-value { color: var(--accent2); }
+  .score-card.technical .score-card-value { color: var(--accent); }
+
+  .score-card-desc {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* Trade box */
+  .trade-box {
+    background: var(--surface);
+    border: 1px solid rgba(0,229,160,0.25);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .trade-box::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(0,229,160,0.05) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .trade-box-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+
+  .trade-params {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+
+  .trade-param-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .trade-param-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .trade-param-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Analysis sections */
+  .analysis-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .analysis-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+  }
+
+  .analysis-section h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .icon-macro { background: rgba(124,106,255,0.15); }
+  .icon-fundamental { background: rgba(255,107,53,0.15); }
+  .icon-technical { background: rgba(0,229,160,0.15); }
+  .icon-risk { background: rgba(255,68,102,0.15); }
+
+  .analysis-content {
+    font-size: 13px;
+    color: #c0c0d0;
+    line-height: 1.8;
+  }
+
+  .analysis-content p { margin-bottom: 10px; }
+  .analysis-content p:last-child { margin-bottom: 0; }
+
+  .signal-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: #c0c0d0;
+    line-height: 1.5;
+  }
+  .signal-row:last-child { border-bottom: none; }
+
+  .sig-icon { flex-shrink: 0; margin-top: 1px; }
+
+  /* Risk meter */
+  .risk-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+
+  .risk-section h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .risk-items {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .risk-item {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 12px;
+  }
+
+  .risk-item-label {
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-size: 10px;
+    margin-bottom: 6px;
+  }
+
+  .risk-item-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* Disclaimer */
+  .disclaimer {
+    background: rgba(255,68,102,0.05);
+    border: 1px solid rgba(255,68,102,0.2);
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .disclaimer strong { color: var(--danger); }
+
+  /* Error state */
+  .error-box {
+    display: none;
+    background: rgba(255,68,102,0.08);
+    border: 1px solid rgba(255,68,102,0.25);
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+    color: var(--danger);
+  }
+  .error-box.active { display: block; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    header { padding: 16px 20px; }
+    main { padding: 30px 16px; }
+    .input-row { grid-template-columns: 1fr 1fr; }
+    .analyze-btn { grid-column: 1 / -1; width: 100%; }
+    .score-grid { grid-template-columns: 1fr; }
+    .trade-params { grid-template-columns: 1fr 1fr; }
+    .analysis-grid { grid-template-columns: 1fr; }
+    .risk-items { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<header>
+  <div class="logo">Options<span>IQ</span></div>
+  <div class="live-badge">
+    <div class="live-dot"></div>
+    AI-Powered Analysis
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="hero-tag">Deep Market Intelligence</div>
+    <h1>Options Analysis<br><em>for any US stock</em></h1>
+    <p>Enter any US-listed ticker and get a full macro + fundamental + technical breakdown with a specific options trade suggestion.</p>
+  </div>
+
+  <!-- Input -->
+  <div class="input-card">
+    <div class="input-row">
+      <div class="field">
+        <label>Ticker Symbol</label>
+        <input type="text" class="ticker-input" id="tickerInput" placeholder="AAPL, SPY, TSLA..." maxlength="10">
+      </div>
+      <div class="field">
+        <label>Expiry</label>
+        <select id="expirySelect">
+          <option value="this week">This Week</option>
+          <option value="next week">Next Week</option>
+          <option value="this month">This Month</option>
+          <option value="next month">Next Month</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Strategy</label>
+        <select id="strategySelect">
+          <option value="directional">Directional (Call/Put)</option>
+          <option value="spread">Spread Strategy</option>
+          <option value="both">Both Options</option>
+        </select>
+      </div>
+      <button class="analyze-btn" id="analyzeBtn" onclick="runAnalysis()">Analyze →</button>
+    </div>
+
+    <div class="quick-picks">
+      <span class="quick-label">Quick:</span>
+      <button class="quick-btn" onclick="setTicker('SPY')">SPY</button>
+      <button class="quick-btn" onclick="setTicker('QQQ')">QQQ</button>
+      <button class="quick-btn" onclick="setTicker('SOFI')">SOFI</button>
+      <button class="quick-btn" onclick="setTicker('NU')">NU</button>
+      <button class="quick-btn" onclick="setTicker('PFE')">PFE</button>
+      <button class="quick-btn" onclick="setTicker('NVDA')">NVDA</button>
+      <button class="quick-btn" onclick="setTicker('TSLA')">TSLA</button>
+      <button class="quick-btn" onclick="setTicker('AMD')">AMD</button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-container" id="loadingContainer">
+    <div class="loading-ring"></div>
+    <ul class="loading-steps" id="loadingSteps">
+      <li class="loading-step" id="step1"><span class="step-icon">🌍</span> Gathering macro environment data...</li>
+      <li class="loading-step" id="step2"><span class="step-icon">📊</span> Analyzing fundamentals & catalysts...</li>
+      <li class="loading-step" id="step3"><span class="step-icon">📈</span> Running technical analysis...</li>
+      <li class="loading-step" id="step4"><span class="step-icon">⚡</span> Calculating options strategy...</li>
+      <li class="loading-step" id="step5"><span class="step-icon">✅</span> Generating trade recommendation...</li>
+    </ul>
+  </div>
+
+  <!-- Error -->
+  <div class="error-box" id="errorBox">
+    <div style="font-size:24px;margin-bottom:12px;">⚠️</div>
+    <div id="errorMsg">Something went wrong. Please try again.</div>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="results">
+
+    <div class="result-header">
+      <div class="ticker-display">
+        <div class="ticker-badge" id="resTicker">—</div>
+        <div class="direction-badge" id="resDirBadge">—</div>
+      </div>
+      <div class="confidence-bar-wrap">
+        <div class="confidence-label">Signal Confidence</div>
+        <div class="confidence-bar"><div class="confidence-fill" id="confFill" style="width:0%"></div></div>
+        <div class="confidence-pct" id="confPct">—</div>
+      </div>
+    </div>
+
+    <!-- Score cards -->
+    <div class="score-grid">
+      <div class="score-card macro">
+        <div class="score-card-label">Macro Score</div>
+        <div class="score-card-value" id="macroScore">—</div>
+        <div class="score-card-desc" id="macroDesc">—</div>
+      </div>
+      <div class="score-card fundamental">
+        <div class="score-card-label">Fundamental Score</div>
+        <div class="score-card-value" id="fundScore">—</div>
+        <div class="score-card-desc" id="fundDesc">—</div>
+      </div>
+      <div class="score-card technical">
+        <div class="score-card-label">Technical Score</div>
+        <div class="score-card-value" id="techScore">—</div>
+        <div class="score-card-desc" id="techDesc">—</div>
+      </div>
+    </div>
+
+    <!-- Trade box -->
+    <div class="trade-box">
+      <div class="trade-box-title">⚡ Suggested Trade</div>
+      <div class="trade-params">
+        <div>
+          <div class="trade-param-label">Direction</div>
+          <div class="trade-param-value" id="tradeDir">—</div>
+          <div class="trade-param-sub" id="tradeType">—</div>
+        </div>
+        <div>
+          <div class="trade-param-label">Strike Price</div>
+          <div class="trade-param-value" id="tradeStrike">—</div>
+          <div class="trade-param-sub" id="tradeStrikeSub">—</div>
+        </div>
+        <div>
+          <div class="trade-param-label">Expiry</div>
+          <div class="trade-param-value" id="tradeExpiry">—</div>
+          <div class="trade-param-sub" id="tradeExpirySub">—</div>
+        </div>
+        <div>
+          <div class="trade-param-label">Stop Thesis</div>
+          <div class="trade-param-value" id="tradeStop">—</div>
+          <div class="trade-param-sub" id="tradeStopSub">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Analysis sections -->
+    <div class="analysis-grid">
+      <div class="analysis-section">
+        <h3><span class="section-icon icon-macro">🌍</span> Macro Analysis</h3>
+        <div class="analysis-content" id="macroContent">—</div>
+      </div>
+      <div class="analysis-section">
+        <h3><span class="section-icon icon-fundamental">📊</span> Fundamental Analysis</h3>
+        <div class="analysis-content" id="fundContent">—</div>
+      </div>
+      <div class="analysis-section">
+        <h3><span class="section-icon icon-technical">📈</span> Technical Analysis</h3>
+        <div class="analysis-content" id="techContent">—</div>
+      </div>
+      <div class="analysis-section">
+        <h3><span class="section-icon icon-risk">⚠️</span> Key Risks</h3>
+        <div class="analysis-content" id="riskContent">—</div>
+      </div>
+    </div>
+
+    <!-- Risk parameters -->
+    <div class="risk-section">
+      <h3>🛡️ Risk Management Parameters</h3>
+      <div class="risk-items" id="riskItems">—</div>
+    </div>
+
+    <!-- Disclaimer -->
+    <div class="disclaimer">
+      <strong>⚠️ DISCLAIMER:</strong> This analysis is generated by AI for <strong>educational purposes only</strong>. It is <strong>not financial advice</strong>. Options trading involves substantial risk of loss — you can lose 100% of your premium. Always conduct your own research and consult a licensed financial advisor before trading. Past analysis does not guarantee future results.
+    </div>
+
+  </div>
+</main>
+
+<script>
+const TODAY = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+function setTicker(t) {
+  document.getElementById('tickerInput').value = t;
+}
+
+function animateSteps() {
+  const steps = ['step1','step2','step3','step4','step5'];
+  let i = 0;
+  return new Promise(resolve => {
+    const interval = setInterval(() => {
+      if (i > 0) document.getElementById(steps[i-1]).classList.remove('active');
+      if (i < steps.length) {
+        document.getElementById(steps[i]).classList.add('active');
+        if (i > 0) document.getElementById(steps[i-1]).classList.add('done');
+        i++;
+      } else {
+        clearInterval(interval);
+        document.getElementById(steps[steps.length-1]).classList.add('done');
+        resolve();
+      }
+    }, 800);
+  });
+}
+
+function resetSteps() {
+  ['step1','step2','step3','step4','step5'].forEach(id => {
+    document.getElementById(id).classList.remove('active','done');
+  });
+}
+
+async function runAnalysis() {
+  const ticker = document.getElementById('tickerInput').value.trim().toUpperCase();
+  const expiry = document.getElementById('expirySelect').value;
+  const strategy = document.getElementById('strategySelect').value;
+
+  if (!ticker) {
+    alert('Please enter a ticker symbol.');
+    return;
+  }
+
+  // Reset UI
+  document.getElementById('results').classList.remove('active');
+  document.getElementById('errorBox').classList.remove('active');
+  document.getElementById('loadingContainer').classList.add('active');
+  document.getElementById('analyzeBtn').disabled = true;
+  resetSteps();
+
+  // Run steps animation in parallel with API call
+  const stepPromise = animateSteps();
+
+  const prompt = `You are an expert options trader and market analyst. Today is ${TODAY}.
+
+Analyze the US stock/ETF with ticker: ${ticker}
+Options expiry target: ${expiry}
+Strategy type: ${strategy}
+
+Perform a complete 3-layer analysis using your training knowledge about this stock/ETF.
+CRITICAL: Your ENTIRE response must be ONLY a valid JSON object. No introduction, no explanation, no markdown fences, no text before or after. Start your response with { and end with }.
+
+{
+  "ticker": "${ticker}",
+  "companyName": "Full company name or ETF name",
+  "currentPrice": "estimated current price like $XX.XX or 'check live price'",
+  "direction": "CALL" or "PUT" or "NEUTRAL",
+  "confidence": number between 30 and 95,
+
+  "macroScore": number 1-10,
+  "macroScoreDesc": "2-3 word summary like 'Risk-Off Environment'",
+  "macroAnalysis": "3-4 sentences on macro: market trend, VIX environment, interest rates, sector conditions, any major upcoming macro events (FOMC, CPI etc) this week",
+
+  "fundamentalScore": number 1-10,
+  "fundamentalScoreDesc": "2-3 word summary",
+  "fundamentalAnalysis": "3-4 sentences on: recent earnings, revenue growth, analyst ratings/PT changes, insider activity, any catalysts (earnings date, FDA, product launch), short interest",
+
+  "technicalScore": number 1-10,
+  "technicalScoreDesc": "2-3 word summary",
+  "technicalAnalysis": "3-4 sentences on: trend (above/below key MAs), momentum, key support/resistance levels, RSI/MACD signals, volume patterns",
+
+  "suggestedStrike": "specific dollar amount like $17.00 or $520",
+  "strikeRationale": "1 sentence why this strike",
+  "expiryDate": "specific date like Apr 17, 2026",
+  "expiryRationale": "brief reason",
+  "stopThesisLevel": "price level that invalidates the trade",
+  "stopThesisReason": "1 sentence explanation",
+
+  "keyRisks": "3-4 sentences on the main risks that could make this trade fail: what would invalidate your thesis, event risks, IV crush risk, time decay concern",
+
+  "riskParams": {
+    "maxLossRule": "e.g. Exit if option loses 50% of value",
+    "profitTarget": "e.g. Take 50% off at 100% gain",
+    "positionSize": "e.g. Risk max 2-3% of account per trade",
+    "exitByDate": "e.g. Close by Thursday to avoid theta crush"
+  },
+
+  "spreadAlternative": "If the user wants a spread instead of naked option, suggest a specific spread (e.g. Buy $17 call, Sell $18 call for net debit of ~$0.40)"
+}`;
+
+  try {
+    // Make the API call and wait for steps animation together
+    const [response] = await Promise.all([
+      fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-haiku-4-5-20251001",
+          max_tokens: 1500,
+          messages: [{ role: "user", content: prompt }]
+        })
+      }),
+      stepPromise
+    ]);
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.error?.message || `API error ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    // Extract all text blocks from response
+    let rawText = '';
+    if (Array.isArray(data.content)) {
+      for (const block of data.content) {
+        if (block.type === 'text' && block.text) rawText += block.text;
+      }
+    }
+
+    if (!rawText) throw new Error('Empty response from API');
+
+    // Robustly extract JSON — strip markdown fences first, then find outermost {}
+    const stripped = rawText.replace(/```(?:json)?/gi, '').trim();
+    const start = stripped.indexOf('{');
+    const end = stripped.lastIndexOf('}');
+    if (start === -1 || end === -1) throw new Error('No JSON object found in response');
+    const d = JSON.parse(stripped.slice(start, end + 1));
+
+    // Populate UI
+    document.getElementById('resTicker').textContent = d.ticker || ticker;
+    
+    const dirBadge = document.getElementById('resDirBadge');
+    dirBadge.textContent = d.direction || '—';
+    dirBadge.className = 'direction-badge ' + (d.direction || '').toLowerCase();
+
+    const conf = d.confidence || 60;
+    setTimeout(() => {
+      document.getElementById('confFill').style.width = conf + '%';
+    }, 200);
+    document.getElementById('confPct').textContent = conf + '%';
+
+    document.getElementById('macroScore').textContent = (d.macroScore || '—') + '/10';
+    document.getElementById('macroDesc').textContent = d.macroScoreDesc || '';
+    document.getElementById('fundScore').textContent = (d.fundamentalScore || '—') + '/10';
+    document.getElementById('fundDesc').textContent = d.fundamentalScoreDesc || '';
+    document.getElementById('techScore').textContent = (d.technicalScore || '—') + '/10';
+    document.getElementById('techDesc').textContent = d.technicalScoreDesc || '';
+
+    document.getElementById('tradeDir').textContent = d.direction || '—';
+    document.getElementById('tradeType').textContent = strategy === 'spread' ? 'Vertical Spread' : 'Single Leg';
+    document.getElementById('tradeStrike').textContent = d.suggestedStrike || '—';
+    document.getElementById('tradeStrikeSub').textContent = d.strikeRationale || '';
+    document.getElementById('tradeExpiry').textContent = d.expiryDate || '—';
+    document.getElementById('tradeExpirySub').textContent = d.expiryRationale || '';
+    document.getElementById('tradeStop').textContent = d.stopThesisLevel || '—';
+    document.getElementById('tradeStopSub').textContent = d.stopThesisReason || '';
+
+    document.getElementById('macroContent').innerHTML = formatParagraphs(d.macroAnalysis);
+    document.getElementById('fundContent').innerHTML = formatParagraphs(d.fundamentalAnalysis);
+    document.getElementById('techContent').innerHTML = formatParagraphs(d.technicalAnalysis);
+    
+    let riskHTML = formatParagraphs(d.keyRisks);
+    if (d.spreadAlternative) {
+      riskHTML += `<p style="margin-top:12px;padding:10px;background:rgba(124,106,255,0.08);border-radius:6px;border:1px solid rgba(124,106,255,0.2);color:#c0c0d0"><strong style="color:#7c6aff">Spread Alt:</strong> ${d.spreadAlternative}</p>`;
+    }
+    document.getElementById('riskContent').innerHTML = riskHTML;
+
+    // Risk params
+    const rp = d.riskParams || {};
+    document.getElementById('riskItems').innerHTML = `
+      <div class="risk-item"><div class="risk-item-label">Max Loss Rule</div><div class="risk-item-value" style="font-size:13px">${rp.maxLossRule || '—'}</div></div>
+      <div class="risk-item"><div class="risk-item-label">Profit Target</div><div class="risk-item-value" style="font-size:13px">${rp.profitTarget || '—'}</div></div>
+      <div class="risk-item"><div class="risk-item-label">Position Sizing</div><div class="risk-item-value" style="font-size:13px">${rp.positionSize || '—'}</div></div>
+      <div class="risk-item"><div class="risk-item-label">Exit By</div><div class="risk-item-value" style="font-size:13px">${rp.exitByDate || '—'}</div></div>
+    `;
+
+    document.getElementById('loadingContainer').classList.remove('active');
+    document.getElementById('results').classList.add('active');
+
+  } catch (err) {
+    document.getElementById('loadingContainer').classList.remove('active');
+    document.getElementById('errorBox').classList.add('active');
+    const msg = err.message || 'Unknown error';
+    document.getElementById('errorMsg').textContent = 'Analysis failed: ' + msg + '. Please try again.';
+    console.error('OptionsIQ Error:', err);
+  }
+
+  document.getElementById('analyzeBtn').disabled = false;
+}
+
+function formatParagraphs(text) {
+  if (!text) return '<p>—</p>';
+  return text.split(/\n+/).filter(p => p.trim()).map(p => `<p>${p.trim()}</p>`).join('');
+}
+
+// Enter key support
+document.getElementById('tickerInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runAnalysis();
+});
+</script>
+</body>
+</html>
